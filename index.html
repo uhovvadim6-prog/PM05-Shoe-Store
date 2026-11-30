@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Магазин обуви — оформление заказа</title>
+<style>
+  :root{--bg:#f4f6f9;--card:#fff;--dark:#1f2a37;--accent:#27ae60;--accent-dark:#1e874b;--danger:#e74c3c;--muted:#7a8794;--shadow:0 4px 18px rgba(20,30,50,.08)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,Arial,sans-serif;background:var(--bg);color:#1f2a37;line-height:1.45}
+  header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#1f2a37,#2c3e50);color:#fff;padding:16px 32px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+  header h1{font-size:20px;display:flex;align-items:center;gap:8px}
+  .user-info{display:flex;align-items:center;gap:10px;font-weight:600;color:#e8f8ef}
+  .cart-btn{background:var(--accent);border:none;color:#fff;font-size:14px;font-weight:600;padding:10px 18px;border-radius:8px;cursor:pointer;transition:.2s;display:flex;align-items:center;gap:8px}
+  .cart-btn:hover{background:var(--accent-dark);transform:translateY(-1px)}
+  .cart-count{background:#fff;color:var(--accent-dark);font-weight:700;border-radius:20px;padding:1px 9px;font-size:13px}
+  .toolbar{max-width:1200px;margin:28px auto 0;padding:0 24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .toolbar input,.toolbar select{padding:11px 14px;border:1px solid #d5dbe2;border-radius:10px;font-size:14px;background:#fff;outline:none;transition:.2s}
+  .toolbar input{width:280px}
+  .toolbar input:focus,.toolbar select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(39,174,96,.15)}
+  .results{margin-left:auto;color:var(--muted);font-size:14px}
+  .catalog{max-width:1200px;margin:0 auto;padding:24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px}
+  .card{background:var(--card);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
+  .card:hover{transform:translateY(-4px);box-shadow:0 10px 26px rgba(20,30,50,.14)}
+  .thumb{height:220px;background:#eef2f6;position:relative;overflow:hidden}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+  .card:hover .thumb img{transform:scale(1.06)}
+  .disc-tag{position:absolute;top:12px;left:12px;background:var(--danger);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+  .body{padding:16px 18px 18px;display:flex;flex-direction:column;flex:1}
+  .cat{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .card h3{font-size:16px;margin:4px 0 10px;line-height:1.3}
+  .price-row{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+  .price{font-size:20px;font-weight:700;color:var(--danger)}
+  .old-price{font-size:14px;color:#a0a8b2;text-decoration:line-through}
+  .badge{display:inline-block;font-size:12px;font-weight:600;padding:4px 10px;border-radius:20px;margin-bottom:14px;width:fit-content}
+  .badge.in{background:#e8f8ef;color:#1e874b}
+  .badge.low{background:#fdf2e3;color:#b9770e}
+  .badge.none{background:#fdeaea;color:#c0392b}
+  .card button{margin-top:auto;background:var(--accent);color:#fff;border:none;padding:11px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;transition:.2s}
+  .card button:hover:not(:disabled){background:var(--accent-dark)}
+  .card button:disabled{background:#c3cad1;cursor:not-allowed}
+  .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:60px 0;font-size:16px}
+  
+  /* Модальное окно */
+  #overlay{position:fixed;inset:0;background:rgba(15,23,35,.45);opacity:0;pointer-events:none;transition:.25s;z-index:30}
+  #overlay.open{opacity:1;pointer-events:auto}
+  #cartPanel{position:fixed;top:0;right:-400px;width:380px;max-width:92vw;height:100%;background:#fff;box-shadow:-6px 0 30px rgba(0,0,0,.18);transition:right .3s ease;z-index:40;display:flex;flex-direction:column}
+  #cartPanel.open{right:0}
+  .cart-head{padding:20px 22px;border-bottom:1px solid #eef1f4;display:flex;justify-content:space-between;align-items:center}
+  .cart-head h2{font-size:18px}
+  .close{background:#eef1f4;border:none;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer;color:#556;transition:.2s}
+  .close:hover{background:#e0e5ea}
+  .cart-items{flex:1;overflow-y:auto;padding:10px 22px}
+  .cart-item{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #eef1f4;align-items:center}
+  .cart-item img{width:56px;height:56px;border-radius:8px;object-fit:cover;background:#eef2f6;flex-shrink:0}
+  .cart-item .info{flex:1;font-size:14px}
+  .cart-item .info b{display:block;font-size:14px;margin-bottom:2px}
+  .qty{display:flex;align-items:center;gap:6px;margin-top:6px}
+  .qty button{width:24px;height:24px;border-radius:6px;border:1px solid #d5dbe2;background:#fff;cursor:pointer;font-weight:700;color:#556;line-height:1}
+  .qty span{min-width:20px;text-align:center;font-size:14px}
+  .cart-item .sum{font-weight:700;font-size:14px;white-space:nowrap}
+  .cart-foot{padding:20px 22px;border-top:1px solid #eef1f4}
+  .total{display:flex;justify-content:space-between;font-size:17px;font-weight:700;margin-bottom:14px}
+  .checkout{width:100%;background:var(--dark);color:#fff;border:none;padding:14px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;transition:.2s}
+  .checkout:hover{background:#111a24}
+  .cart-empty{text-align:center;color:var(--muted);padding:50px 0}
+  
+  /* Окно входа */
+  #loginModal{position:fixed;inset:0;background:rgba(15,23,35,.7);z-index:100;display:flex;align-items:center;justify-content:center;}
+  .login-box{background:#fff;padding:30px;border-radius:12px;width:340px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3);}
+  .login-box h2{margin-bottom:20px;color:#1f2a37;font-size:22px}
+  .login-box input{width:100%;padding:12px;margin-bottom:12px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;font-size:14px;outline:none}
+  .login-box input:focus{border-color:var(--accent)}
+  .login-box button{width:100%;background:var(--accent);color:#fff;border:none;padding:12px;border-radius:8px;font-weight:bold;cursor:pointer;font-size:16px;transition:.2s}
+  .login-box button:hover{background:var(--accent-dark)}
+  
+  @media(max-width:600px){header{padding:14px 18px}.toolbar{margin-top:18px;padding:0 16px}.toolbar input{width:100%}.results{display:none}.catalog{padding:16px;gap:16px}}
+</style>
+</head>
+<body>
+
+<!-- Окно авторизации (показывается при запуске) -->
+<div id="loginModal">
+  <div class="login-box">
+    <h2>Вход в систему</h2>
+    <input type="text" id="loginUser" placeholder="Логин" value="admin">
+    <input type="password" id="loginPass" placeholder="Пароль" value="12345">
+    <button onclick="doLogin()">Войти</button>
+  </div>
+</div>
+
+<header>
+  <h1>👟 Обувной магазин</h1>
+  <div style="display:flex;align-items:center;gap:20px;">
+    <span id="userName" class="user-info" style="display:none;">👤 Ухов Вадим Олегович</span>
+    <button class="cart-btn" onclick="toggleCart(true)">🛒 Корзина <span class="cart-count" id="cartCount">0</span></button>
+  </div>
+</header>
+
+<div class="toolbar">
+  <input id="search" placeholder="🔍 Поиск по названию...">
+  <select id="category"><option value="">Все категории</option><option>Кроссовки</option><option>Ботинки</option><option>Туфли</option></select>
+  <select id="sort"><option value="asc">Цена ↑</option><option value="desc">Цена ↓</option></select>
+  <span class="results" id="results"></span>
+</div>
+<div class="catalog" id="catalog"></div>
+<div id="overlay" onclick="toggleCart(false)"></div>
+<div id="cartPanel">
+  <div class="cart-head"><h2>Корзина</h2><button class="close" onclick="toggleCart(false)">✕</button></div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-foot">
+    <div class="total"><span>Итого:</span><span id="total">0 ₽</span></div>
+    <button class="checkout" onclick="checkout()">Оформить заказ</button>
+  </div>
+</div>
+
+<script>
+// Ссылки на фото (если инета нет - покажется эмодзи)
+const PHOTO = {
+  1: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80",
+  2: "https://images.unsplash.com/photo-1608256246200-53e635b5b65f?w=600&q=80",
+  3: "https://images.unsplash.com/photo-1614252369475-531eba835eb1?w=600&q=80",
+  4: "https://images.unsplash.com/photo-1600185365483-26d7a4cc7519?w=600&q=80",
+  5: "https://images.unsplash.com/photo-1520639888713-7851133b1ed0?w=600&q=80",
+  6: "https://images.unsplash.com/photo-1533867617858-e7b97e060509?w=600&q=80"
+};
+
+const products = [
+  { id:1, name:'Кроссовки беговые',    cat:'Кроссовки', price:5490, stock:12, discount:0,  img:PHOTO[1] },
+  { id:2, name:'Ботинки зимние',       cat:'Ботинки',   price:7990, stock:3,  discount:15, img:PHOTO[2] },
+  { id:3, name:'Туфли классические',   cat:'Туфли',     price:6490, stock:0,  discount:0,  img:PHOTO[3] },
+  { id:4, name:'Кроссовки городские',  cat:'Кроссовки', price:4290, stock:8,  discount:25, img:PHOTO[4] },
+  { id:5, name:'Ботинки треккинговые', cat:'Ботинки',   price:8990, stock:4,  discount:10, img:PHOTO[5] },
+  { id:6, name:'Туфли вечерние',       cat:'Туфли',     price:7290, stock:6,  discount:0,  img:PHOTO[6] }
+];
+
+let cart = [];
+const fp = p => Math.round(p.price * (1 - p.discount/100));
+const byId = id => products.find(p => p.id === id);
+
+// Логика авторизации
+function doLogin() {
+    const user = document.getElementById('loginUser').value;
+    const pass = document.getElementById('loginPass').value;
+    if (user && pass) {
+        document.getElementById('loginModal').style.display = 'none';
+        document.getElementById('userName').style.display = 'inline';
+    } else {
+        alert('Введите логин и пароль!');
+    }
+}
+
+// Отрисовка
+function render(){
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  const cat = document.getElementById('category').value;
+  const sort = document.getElementById('sort').value;
+  let list = products.filter(p => p.name.toLowerCase().includes(q) && (!cat || p.cat === cat));
+  list.sort((a,b) => sort === 'asc' ? fp(a)-fp(b) : fp(b)-fp(a));
+  document.getElementById('results').textContent = list.length ? `Найдено: ${list.length}` : '';
+  const box = document.getElementById('catalog');
+  if (!list.length){ box.innerHTML = '<div class="empty">😕 Ничего не найдено</div>'; return; }
+  box.innerHTML = list.map(p => {
+    const finalP = fp(p);
+    const badge = p.stock === 0 ? '<span class="badge none">Нет в наличии</span>'
+      : p.stock < 5 ? `<span class="badge low">Мало: ${p.stock} шт.</span>`
+      : `<span class="badge in">В наличии: ${p.stock} шт.</span>`;
+    const oldP = p.discount ? `<span class="old-price">${p.price} ₽</span>` : '';
+    const tag  = p.discount ? `<span class="disc-tag">−${p.discount}%</span>` : '';
+    return `<div class="card">
+      <div class="thumb">${tag}<img src="${p.img}" alt="${p.name}" onerror="this.style.display='none';this.parentNode.innerHTML+='<div style=\\'display:flex;align-items:center;justify-content:center;height:100%;font-size:56px\\'>👟</div>'"></div>
+            <div class="body">
+        <!-- Панель администратора -->
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-bottom:10px;">
+            <button onclick="adminDelete(${p.id})" style="background:#e74c3c; color:#fff; border:none; padding:5px 10px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:600;">Удалить</button>
+            <button onclick="adminEdit(${p.id})" style="background:#f39c12; color:#fff; border:none; padding:5px 10px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:600;">Изменить</button>
+        </div>
+        <span class="cat">${p.cat}</span>
+        <h3>${p.name}</h3>
+        <div class="price-row"><span class="price">${finalP} ₽</span>${oldP}</div>
+        ${badge}
+        <button ${p.stock === 0 ? 'disabled' : ''} onclick="addToCart(${p.id})">${p.stock === 0 ? 'Нет в наличии' : 'В корзину'}</button>
+      </div></div>`;
+  }).join('');
+}
+
+function toggleCart(open){
+  document.getElementById('cartPanel').classList.toggle('open', open);
+  document.getElementById('overlay').classList.toggle('open', open);
+}
+
+function addToCart(id){
+  const p = byId(id);
+  const inCart = cart.find(x => x.id === id);
+  if ((inCart ? inCart.qty : 0) >= p.stock){ alert('Больше нет на складе'); return; }
+  if (inCart) inCart.qty++; else cart.push({ id, qty: 1 });
+  renderCart();
+}
+
+function changeQty(id, delta){
+  const it = cart.find(x => x.id === id);
+  if (!it) return;
+  it.qty += delta;
+  if (it.qty <= 0) cart = cart.filter(x => x.id !== id);
+  else if (it.qty > byId(id).stock) it.qty = byId(id).stock;
+  renderCart();
+}
+
+function renderCart(){
+  document.getElementById('cartCount').textContent = cart.reduce((s,x)=>s+x.qty,0);
+  const box = document.getElementById('cartItems');
+  box.innerHTML = !cart.length ? '<div class="cart-empty">Корзина пуста 🛒</div>' :
+    cart.map(it => { const p = byId(it.id); return `<div class="cart-item">
+      <img src="${p.img}" alt="" onerror="this.style.visibility='hidden'">
+      <div class="info"><b>${p.name}</b><span style="color:#7a8794;font-size:13px">${fp(p)} ₽</span>
+        <div class="qty"><button onclick="changeQty(${p.id},-1)">−</button><span>${it.qty}</span><button onclick="changeQty(${p.id},1)">+</button></div>
+      </div><div class="sum">${fp(p) * it.qty} ₽</div></div>`; }).join('');
+  document.getElementById('total').textContent = cart.reduce((s,it)=> s + fp(byId(it.id)) * it.qty, 0) + ' ₽';
+}
+
+function checkout(){
+  if (!cart.length){ alert('Корзина пуста'); return; }
+  const total = cart.reduce((s,it)=> s + fp(byId(it.id)) * it.qty, 0);
+  alert(`Заказ оформлен!\nПозиций: ${cart.reduce((s,x)=>s+x.qty,0)}\nСумма: ${total} ₽`);
+  cart = []; renderCart(); toggleCart(false);
+}
+
+document.getElementById('search').addEventListener('input', render);
+document.getElementById('category').addEventListener('change', render);
+document.getElementById('sort').addEventListener('change', render);
+render(); renderCart();
+// Функции администратора (для кнопок)
+function adminDelete(id) {
+    if (confirm('Вы уверены, что хотите удалить этот товар?')) {
+        const index = products.findIndex(p => p.id === id);
+        if (index !== -1) {
+            products.splice(index, 1); // Удаляем из массива
+            render(); // Перерисовываем каталог
+            alert('Товар успешно удален из базы данных!');
+        }
+    }
+}
+
+function adminEdit(id) {
+    const p = byId(id);
+    const newPrice = prompt(`Введите новую цену для "${p.name}":`, p.price);
+    if (newPrice !== null && !isNaN(newPrice) && newPrice > 0) {
+        p.price = Number(newPrice); // Меняем цену
+        render(); // Перерисовываем каталог
+        alert('Цена успешно изменена!');
+    }
+}
+</script>
+</body>
+</html>
